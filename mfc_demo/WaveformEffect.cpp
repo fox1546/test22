@@ -70,7 +70,7 @@ void WaveformEffect::Update(float energy)
     float randomEnergy = m_energy * 0.3f;
     for (int i = 0; i < 5; ++i)
     {
-        int idx = rand() % m_waveData.size();
+        int idx = rand() % static_cast<int>(m_waveData.size());
         m_waveData[idx] += randomEnergy * (static_cast<float>(rand()) / RAND_MAX);
     }
     
@@ -256,13 +256,13 @@ void WaveformEffect::DrawWaveLines(HDC hdc, int x, int y, int width, int height)
         hPen = CreatePen(PS_SOLID, 1, RGB(80, 150, 200));
         hOldPen = static_cast<HPEN>(SelectObject(hdc, hPen));
         
-        int histStepX = width / m_historyData.size();
+        int histStepX = width / static_cast<int>(m_historyData.size());
         for (size_t i = 0; i < m_historyData.size(); ++i)
         {
             int barHeight = static_cast<int>(m_historyData[i] * scaleY * 0.5f);
             if (barHeight < 1) barHeight = 1;
             
-            int px = x + static_cast<int>(i * histStepX);
+            int px = x + static_cast<int>(i) * histStepX;
             int py = centerY;
             
             MoveToEx(hdc, px, py, nullptr);

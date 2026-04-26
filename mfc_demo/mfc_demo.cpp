@@ -5,7 +5,6 @@
 #include "mfc_demo.h"
 #include "WaveformEffect.h"
 #include <commdlg.h>
-#include <digitalv.h>
 #include <mmsystem.h>
 
 #pragma comment(lib, "winmm.lib")
