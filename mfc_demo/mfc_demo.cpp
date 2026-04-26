@@ -86,7 +86,7 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
     wcex.hInstance      = hInstance;
     wcex.hIcon          = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_MFCDEMO));
     wcex.hCursor        = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hbrBackground  = (HBRUSH)(COLOR_WINDOW+1);
+    wcex.hbrBackground  = nullptr;
     wcex.lpszMenuName   = MAKEINTRESOURCEW(IDC_MFCDEMO);
     wcex.lpszClassName  = szWindowClass;
     wcex.hIconSm        = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
@@ -123,6 +123,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
         {
+        }
+        break;
+
+    case WM_ERASEBKGND:
+        {
+            return 1;
         }
         break;
 
@@ -455,8 +461,15 @@ void DrawWaveformDisplay(HDC hdc)
     int clientWidth = clientRect.right - clientRect.left;
     int clientHeight = clientRect.bottom - clientRect.top;
     
+    if (clientWidth <= 0 || clientHeight <= 0)
+        return;
+    
+    HDC hMemDC = CreateCompatibleDC(hdc);
+    HBITMAP hMemBitmap = CreateCompatibleBitmap(hdc, clientWidth, clientHeight);
+    HBITMAP hOldBitmap = static_cast<HBITMAP>(SelectObject(hMemDC, hMemBitmap));
+    
     HBRUSH hBgBrush = CreateSolidBrush(RGB(15, 25, 50));
-    FillRect(hdc, &clientRect, hBgBrush);
+    FillRect(hMemDC, &clientRect, hBgBrush);
     DeleteObject(hBgBrush);
     
     int waveformWidth = clientWidth - 40;
@@ -474,20 +487,20 @@ void DrawWaveformDisplay(HDC hdc)
     waveRect.bottom = waveformY + waveformHeight + 2;
     
     HPEN hBorderPen = CreatePen(PS_SOLID, 2, RGB(80, 150, 220));
-    HBRUSH hBorderBrush = (HBRUSH)GetStockObject(NULL_BRUSH);
+    HBRUSH hBorderBrush = static_cast<HBRUSH>(GetStockObject(NULL_BRUSH));
     
-    HPEN hOldPen = (HPEN)SelectObject(hdc, hBorderPen);
-    HBRUSH hOldBrush = (HBRUSH)SelectObject(hdc, hBorderBrush);
+    HPEN hOldPen = static_cast<HPEN>(SelectObject(hMemDC, hBorderPen));
+    HBRUSH hOldBrush = static_cast<HBRUSH>(SelectObject(hMemDC, hBorderBrush));
     
-    Rectangle(hdc, waveRect.left, waveRect.top, waveRect.right, waveRect.bottom);
+    Rectangle(hMemDC, waveRect.left, waveRect.top, waveRect.right, waveRect.bottom);
     
-    SelectObject(hdc, hOldPen);
-    SelectObject(hdc, hOldBrush);
+    SelectObject(hMemDC, hOldPen);
+    SelectObject(hMemDC, hOldBrush);
     DeleteObject(hBorderPen);
     
     if (g_pWaveformEffect)
     {
-        g_pWaveformEffect->Draw(hdc, waveformX, waveformY, waveformWidth, waveformHeight);
+        g_pWaveformEffect->Draw(hMemDC, waveformX, waveformY, waveformWidth, waveformHeight);
     }
     
     RECT textRect;
@@ -496,7 +509,7 @@ void DrawWaveformDisplay(HDC hdc)
     textRect.right = clientWidth - 20;
     textRect.bottom = 60;
     
-    SetBkMode(hdc, TRANSPARENT);
+    SetBkMode(hMemDC, TRANSPARENT);
     
     WCHAR szDisplayText[MAX_PATH + 100];
     if (g_szCurrentFile[0] != 0)
@@ -523,21 +536,21 @@ void DrawWaveformDisplay(HDC hdc)
         
         swprintf_s(szDisplayText, L"当前文件: %s  [%s]", pFileName, pStatus);
         
-        SetTextColor(hdc, RGB(200, 220, 255));
+        SetTextColor(hMemDC, RGB(200, 220, 255));
     }
     else
     {
         wcscpy_s(szDisplayText, L"请通过 目录->打开 选择一个 MP3 文件");
-        SetTextColor(hdc, RGB(150, 160, 180));
+        SetTextColor(hMemDC, RGB(150, 160, 180));
     }
     
     HFONT hFont = CreateFontW(18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"微软雅黑");
     
-    HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
+    HFONT hOldFont = static_cast<HFONT>(SelectObject(hMemDC, hFont));
     
-    DrawTextW(hdc, szDisplayText, -1, &textRect, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    DrawTextW(hMemDC, szDisplayText, -1, &textRect, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     
     int infoY = waveformY + waveformHeight + 30;
     RECT infoRect;
@@ -546,13 +559,13 @@ void DrawWaveformDisplay(HDC hdc)
     infoRect.right = clientWidth - 20;
     infoRect.bottom = infoY + 80;
     
-    SetTextColor(hdc, RGB(120, 140, 180));
+    SetTextColor(hMemDC, RGB(120, 140, 180));
     
     HFONT hSmallFont = CreateFontW(14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"微软雅黑");
     
-    SelectObject(hdc, hSmallFont);
+    SelectObject(hMemDC, hSmallFont);
     
     const WCHAR* szInfo = L"操作说明:\r\n"
                            L"  目录 -> 打开: 选择 MP3 文件\r\n"
@@ -560,9 +573,15 @@ void DrawWaveformDisplay(HDC hdc)
                            L"  控制 -> 暂停: 暂停/继续播放\r\n"
                            L"  控制 -> 停止: 停止播放";
     
-    DrawTextW(hdc, szInfo, -1, &infoRect, DT_LEFT | DT_TOP);
+    DrawTextW(hMemDC, szInfo, -1, &infoRect, DT_LEFT | DT_TOP);
     
-    SelectObject(hdc, hOldFont);
+    SelectObject(hMemDC, hOldFont);
     DeleteObject(hFont);
     DeleteObject(hSmallFont);
+    
+    BitBlt(hdc, 0, 0, clientWidth, clientHeight, hMemDC, 0, 0, SRCCOPY);
+    
+    SelectObject(hMemDC, hOldBitmap);
+    DeleteObject(hMemBitmap);
+    DeleteDC(hMemDC);
 }
