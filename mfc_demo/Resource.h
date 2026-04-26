@@ -16,6 +16,16 @@
 #ifndef IDC_STATIC
 #define IDC_STATIC				-1
 #endif
+#define IDM_OPEN_MP3				32771
+#define IDM_PLAY					32772
+#define IDM_PAUSE					32773
+#define IDM_STOP					32774
+
+#define IDC_PLAY_BUTTON			1001
+#define IDC_PAUSE_BUTTON			1002
+#define IDC_STOP_BUTTON			1003
+#define IDC_FILE_INFO				1004
+
 // 新对象的下一组默认值
 //
 #ifdef APSTUDIO_INVOKED
@@ -23,8 +33,8 @@
 
 #define _APS_NO_MFC					130
 #define _APS_NEXT_RESOURCE_VALUE	129
-#define _APS_NEXT_COMMAND_VALUE		32771
-#define _APS_NEXT_CONTROL_VALUE		1000
+#define _APS_NEXT_COMMAND_VALUE		32775
+#define _APS_NEXT_CONTROL_VALUE		1005
 #define _APS_NEXT_SYMED_VALUE		110
 #endif
 #endif
